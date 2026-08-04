@@ -1,6 +1,6 @@
 {
   "name": "music-scrollbar-widget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Dynamic scrollbar & floating Spotify media player widget for React",
   "type": "module",
   "main": "./dist/index.cjs",
