@@ -70,7 +70,7 @@
     "url": "git+https://github.com/khaekelvin/music-scrollbar-widget.git",
     "directory": "packages/react-scroll-widget"
   },
-  "homepage": "https://github.com/khaekelvin/music-scrollbar-widget",
+  "homepage": "https://scroll-widget.vercel.app/",
   "bugs": "https://github.com/khaekelvin/music-scrollbar-widget/issues",
   "publishConfig": {
     "access": "public"
