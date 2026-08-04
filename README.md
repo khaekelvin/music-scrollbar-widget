@@ -1,11 +1,11 @@
 # music-scrollbar-widget
 
 A sleek, scroll-bound **Dynamic Island** widget for React. It rides the right edge of the viewport
-in sync with your scroll position — a compact pill showing a theme toggle, an animated equalizer
+as your new scrollbar, with a compact pill showing a theme toggle, an animated equalizer
 fed by colors sampled from album art, and a live clock. Click it and it morphs into a full
 Spotify media player card.
 
-**Use it as your site's scrollbar** — pair it with hidden native scrollbars (one CSS rule, shown below).
+**Use it as your site's scrollbar**.
 
 - Scroll-bound dynamic position along the viewport Y-axis
 - Dynamic Island morph: `38px × 130px` pill → `250px × 320px` player card (cubic-bezier easing)
@@ -14,7 +14,7 @@ Spotify media player card.
 - Pure-CSS equalizer bars driven by `--bar-duration` custom properties
 - Live 12-hour clock with AM/PM
 - Pluggable Spotify data source (server function or REST polling)
-- **Zero styling setup for consumers** — ships precompiled CSS, no Tailwind required
+- **Zero styling setup for consumers**: ships precompiled CSS, no Tailwind required
 
 ## Installation
 
@@ -29,7 +29,7 @@ npm install music-scrollbar-widget
 ```tsx
 import { useState } from "react";
 import { ScrollWidget } from "music-scrollbar-widget";
-import "music-scrollbar-widget/styles.css"; // required once
+import "music-scrollbar-widget/styles.css";
 
 export default function App() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -47,18 +47,18 @@ export default function App() {
         fetchTrack={fetchTrack}
         pollInterval={5000}
       />
-      {/* ...your app */}
+      {/* your app */}
     </>
   );
 }
 ```
 
-That's it — the widget appears fixed to the right edge of the viewport and travels down as you scroll.
+The widget appears fixed to the right side of your screen.
 
 ## Use it as your scrollbar (hide the native one)
 
 To let the widget fully replace the browser scrollbar, hide the native scrollbar in your global CSS.
-The page remains scrollable — only the visual bar is removed:
+The page remains scrollable only the visual bar is removed:
 
 ```css
 /* globals.css */
@@ -94,7 +94,7 @@ interface SpotifyTrack {
   title: string;
   artist: string;
   album?: string;
-  coverUrl: string; // any image URL — palette extraction is CORS-safe
+  coverUrl: string; // any image URL (palette extraction is CORS-safe)
   progressMs: number;
   durationMs: number;
   songUrl?: string;
@@ -103,8 +103,8 @@ interface SpotifyTrack {
 
 ## Spotify Integration
 
-The widget never talks to Spotify directly — you pass a `fetchTrack` function, and the widget polls
-it. Spotify credentials must stay on the server, so you need a tiny API endpoint. Full setup:
+The widget never talks to Spotify directly you pass a `fetchTrack` function, and the widget polls
+it. Spotify credentials must stay on the server, so you need an API endpoint. Full setup:
 
 ### 1. Create a Spotify app
 
@@ -122,7 +122,7 @@ authorization. It must match **exactly** what your code sends (scheme, host, por
 - Production: `https://yourdomain.com/api/spotify/callback`
   (Spotify requires HTTPS for all non-loopback redirect URIs)
 
-### 3. Get an authorization code (one-time)
+### 3. Get an authorization code
 
 Open this URL in your browser, replacing `CLIENT_ID` and the redirect URI with your own
 (the redirect URI must be URL-encoded and match step 2 exactly):
@@ -131,9 +131,9 @@ Open this URL in your browser, replacing `CLIENT_ID` and the redirect URI with y
 https://accounts.spotify.com/authorize?client_id=CLIENT_ID&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fspotify%2Fcallback&scope=user-read-currently-playing%20user-read-recently-played
 ```
 
-Approve access. Spotify redirects you to your callback URL with a `?code=...` query param — copy that code.
+Approve access. Spotify redirects you to your callback URL with a `?code=...` query param copy that code.
 
-### 4. Exchange the code for a refresh token (one-time)
+### 4. Exchange the code for a refresh token
 
 ```bash
 # base64 encode "client_id:client_secret"  ->  echo -n "id:secret" | base64
@@ -145,7 +145,7 @@ curl -X POST https://accounts.spotify.com/api/token \
   -d "redirect_uri=http://localhost:3000/api/spotify/callback"
 ```
 
-The response contains a `refresh_token` — store it, it never expires (until revoked).
+The response contains a `refresh_token` store it, it never expires (until revoked).
 
 ### 5. Set environment variables
 
@@ -184,7 +184,7 @@ const fetchTrack = () => getSpotifyTrack();
 
 ## Using it without Spotify
 
-`fetchTrack` is optional. Without it, the widget renders `fallbackTrack` — supply your own to make
+`fetchTrack` is optional. Without it, the widget renders `fallbackTrack` supply your own to make
 the expanded card show whatever you like:
 
 ```tsx
