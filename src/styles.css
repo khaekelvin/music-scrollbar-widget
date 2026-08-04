@@ -1,0 +1,29 @@
+/*
+ * react-scroll-widget styles.
+ * Tailwind generates ONLY the utilities used by ScrollWidget.tsx
+ * (preflight disabled), so this file is safe to import into any app —
+ * with or without Tailwind installed.
+ */
+@tailwind utilities;
+
+/* Pure-CSS equalizer engine. Bar speed is driven per-bar via --bar-duration. */
+@keyframes visualizer-bar {
+  0%,
+  100% {
+    height: 20%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+.animate-visualizer-bar {
+  animation: visualizer-bar var(--bar-duration, 2s) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-visualizer-bar {
+    animation: none;
+    height: 60%;
+  }
+}
