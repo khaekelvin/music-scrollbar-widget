@@ -7,7 +7,7 @@
 @tailwind utilities;
 
 /* Pure-CSS equalizer engine. Bar speed is driven per-bar via --bar-duration. */
-@keyframes visualizer-bar {
+@keyframes rsw-visualizer-bar {
   0%,
   100% {
     height: 20%;
@@ -17,12 +17,12 @@
   }
 }
 
-.animate-visualizer-bar {
-  animation: visualizer-bar var(--bar-duration, 2s) ease-in-out infinite;
+.rsw-animate-visualizer-bar {
+  animation: rsw-visualizer-bar var(--bar-duration, 2s) ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-visualizer-bar {
+  .rsw-animate-visualizer-bar {
     animation: none;
     height: 60%;
   }

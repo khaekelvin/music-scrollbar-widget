@@ -55,16 +55,21 @@ export default function App() {
 
 The widget appears fixed to the right side of your screen.
 
-## Use it as your scrollbar (hide the native one)
+## Use it as your scrollbar (optional)
 
-To let the widget fully replace the browser scrollbar, hide the native scrollbar in your global CSS.
-The page remains scrollable only the visual bar is removed:
+Hiding the native scrollbar is **completely optional** — the widget works fine alongside it. You can
+skip this section entirely; nothing about the widget blocks scrolling. Your page scrolls exactly as it
+did before; the widget just rides the right edge as you scroll.
+
+If you do want the widget to fully replace the browser scrollbar, hide the native one in your global
+CSS. The page remains scrollable — only the visual bar is removed:
 
 ```css
 /* globals.css */
 html {
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* IE / legacy Edge */
+  scrollbar-gutter: stable; /* keeps layout from shifting when the bar disappears */
 }
 html::-webkit-scrollbar {
   display: none; /* Chrome, Safari, Edge */
@@ -72,6 +77,11 @@ html::-webkit-scrollbar {
 ```
 
 Tailwind users can drop the same snippet into the file where their `@tailwind` directives live.
+
+> **Important:** this only hides the scrollbar on the `html` element, and the widget tracks
+> `window.scrollY`. If your page scrolls inside an inner container (`overflow-y: auto`) instead of on
+> `html`/`body`, the widget won't track correctly and hiding the native bar here will have no effect.
+> In that case don't hide any scrollbars — just let the widget float alongside your inner scrollbar.
 
 ## Props API
 
@@ -85,6 +95,53 @@ Tailwind users can drop the same snippet into the file where their `@tailwind` d
 | `topOffset`     | `number`                      | `16`          | Fixed top offset in pixels.                        |
 | `rightOffset`   | `number`                      | `4`           | Fixed right offset in pixels.                      |
 | `hideOnMobile`  | `boolean`                     | `true`        | Hides component on mobile viewports (`< 768px`).   |
+| `colors`        | `{ dark?, light? }`           | `undefined`   | Custom colors per theme mode (see below).          |
+| `className`     | `string`                      | `undefined`   | Extra class names appended to the root element.    |
+
+> **Theme behavior:** the widget works out of the box — if you don't pass `theme`, the toggle
+> flips the widget between its own dark/light styles automatically. To sync your whole site,
+> pass `theme` and `onToggleTheme` and drive the state yourself.
+
+### `ScrollWidgetColors`
+
+`colors` accepts partial overrides per mode; unset keys fall back to the built-in defaults.
+
+```tsx
+<ScrollWidget
+  colors={{
+    dark: {
+      containerBg: "#1e293b",      // dark slate container
+      containerFg: "#f8fafc",
+      toggleBg: "#f8fafc",
+      toggleFg: "#1e293b",
+      progressFill: "#f59e0b",     // amber progress bar
+    },
+    light: {
+      containerBg: "#ffffff",
+      containerFg: "#0f172a",
+      progressFill: "#f59e0b",
+    },
+  }}
+/>
+```
+
+Available keys (all `string` colors):
+
+| Key                    | Default (dark) | Default (light) | Used for                          |
+| ---------------------- | -------------- | --------------- | --------------------------------- |
+| `containerBg`          | `#ffffff`      | `#000000`       | Container background              |
+| `containerFg`          | `#000000`      | `#ffffff`       | Title text                        |
+| `containerBorder`      | `rgba(0,0,0,.1)`| `rgba(255,255,255,.1)` | Container border        |
+| `containerHoverBorder` | `rgba(0,0,0,.2)`| `rgba(255,255,255,.2)` | Border on hover      |
+| `toggleBg`             | `#000000`      | `#ffffff`       | Theme toggle button bg            |
+| `toggleFg`             | `#ffffff`      | `#000000`       | Theme toggle icon                 |
+| `artistText`           | `#52525b`      | `#a1a1aa`       | Artist / secondary text           |
+| `placeholderBg`        | `#18181b`      | `#18181b`       | Cover image loading background    |
+| `trackBg`              | `#e4e4e7`      | `#27272a`       | Progress bar track                |
+| `progressFill`         | `#000000`      | `#ffffff`       | Progress bar fill                 |
+
+The equalizer/accent bars are always sampled from the album art — they are not part of `colors`.
+Use `className` for full layout overrides beyond colors.
 
 ### `SpotifyTrack`
 
@@ -94,12 +151,16 @@ interface SpotifyTrack {
   title: string;
   artist: string;
   album?: string;
-  coverUrl: string; // any image URL (palette extraction is CORS-safe)
+  coverUrl: string; // any publicly reachable image URL (palette extraction is CORS-safe)
   progressMs: number;
   durationMs: number;
   songUrl?: string;
 }
 ```
+
+> **`coverUrl` must be a real, reachable image URL** — not a local path like `/cover.png` unless that
+> file actually exists in your app. If the browser can't render it, the widget falls back to a
+> built-in image. The default (no `fetchTrack`) uses a built-in remote image, so it works out of the box.
 
 ## Spotify Integration
 
@@ -202,8 +263,9 @@ the expanded card show whatever you like:
 
 ## Styling notes
 
-- The package ships a **precompiled** stylesheet (`dist/index.css`) containing only the utilities
-  the component uses — no preflight/reset, so it cannot clobber your app's styles.
+- The package ships a **precompiled** stylesheet (`dist/index.css`). Every class is **`rsw-` prefixed**
+  (and preflight is disabled), so it cannot clobber or collide with your app's classes — even if you
+  already use Tailwind or happen to have classes named `hidden`, `fixed`, `flex`, `border`, etc.
 - Works with React 18 and 19, client components only (`"use client"` banner included for Next.js App Router).
 
 ## License

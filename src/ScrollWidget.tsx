@@ -12,8 +12,31 @@ export interface SpotifyTrack {
   songUrl?: string;
 }
 
+export interface ScrollWidgetColors {
+  /** Container background */
+  containerBg: string;
+  /** Container foreground (titles, text) */
+  containerFg: string;
+  /** Container border color */
+  containerBorder: string;
+  /** Container border color on hover (collapsed pill) */
+  containerHoverBorder: string;
+  /** Theme toggle button background */
+  toggleBg: string;
+  /** Theme toggle icon color */
+  toggleFg: string;
+  /** Secondary text color (artist name) */
+  artistText: string;
+  /** Background behind the cover image while it loads */
+  placeholderBg: string;
+  /** Progress bar track color */
+  trackBg: string;
+  /** Progress bar fill color */
+  progressFill: string;
+}
+
 export interface ScrollWidgetProps {
-  /** Theme mode: 'dark' or 'light' */
+  /** Theme mode: 'dark' or 'light'. When omitted the widget manages its own toggle. */
   theme?: "dark" | "light";
   /** Callback triggered when user clicks theme toggle */
   onToggleTheme?: () => void;
@@ -29,20 +52,56 @@ export interface ScrollWidgetProps {
   rightOffset?: number;
   /** Hide widget on mobile viewports (default: true) */
   hideOnMobile?: boolean;
+  /** Custom colors per theme mode (partial overrides of the defaults) */
+  colors?: {
+    dark?: Partial<ScrollWidgetColors>;
+    light?: Partial<ScrollWidgetColors>;
+  };
+  /** Extra class names applied to the root element */
+  className?: string;
 }
+
+const DEFAULT_DARK: ScrollWidgetColors = {
+  containerBg: "#ffffff",
+  containerFg: "#000000",
+  containerBorder: "rgba(0, 0, 0, 0.1)",
+  containerHoverBorder: "rgba(0, 0, 0, 0.2)",
+  toggleBg: "#000000",
+  toggleFg: "#ffffff",
+  artistText: "#52525b",
+  placeholderBg: "#18181b",
+  trackBg: "#e4e4e7",
+  progressFill: "#000000",
+};
+
+const DEFAULT_LIGHT: ScrollWidgetColors = {
+  containerBg: "#000000",
+  containerFg: "#ffffff",
+  containerBorder: "rgba(255, 255, 255, 0.1)",
+  containerHoverBorder: "rgba(255, 255, 255, 0.2)",
+  toggleBg: "#ffffff",
+  toggleFg: "#000000",
+  artistText: "#a1a1aa",
+  placeholderBg: "#18181b",
+  trackBg: "#27272a",
+  progressFill: "#ffffff",
+};
+
+const FALLBACK_COVER_URL =
+  "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop";
 
 const DEFAULT_FALLBACK: SpotifyTrack = {
   isPlaying: false,
   title: "Pink + White",
   artist: "Frank Ocean",
   album: "Blonde",
-  coverUrl: "/frank-ocean-blonde-cover.png",
+  coverUrl: FALLBACK_COVER_URL,
   progressMs: 0,
   durationMs: 184000,
 };
 
 export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
-  theme = "dark",
+  theme,
   onToggleTheme,
   fetchTrack,
   pollInterval = 5000,
@@ -50,9 +109,18 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
   topOffset = 16,
   rightOffset = 4,
   hideOnMobile = true,
+  colors,
+  className,
 }) => {
-  const isDark = theme === "dark";
+  // Theme is controlled when the consumer passes `theme`; otherwise the widget
+  // manages its own dark/light toggle so it works out of the box.
+  const isThemeControlled = theme !== undefined;
+  const [internalTheme, setInternalTheme] = useState<"dark" | "light">("dark");
+  const resolvedTheme = isThemeControlled ? theme : internalTheme;
+  const isDark = resolvedTheme === "dark";
+
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
   const [spotifyTrack, setSpotifyTrack] = useState<SpotifyTrack>(fallbackTrack);
   const [audioProgress, setAudioProgress] = useState(35);
   const [timeString, setTimeString] = useState({ time: "12:00", period: "AM" });
@@ -67,6 +135,20 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
   ]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const palette = useMemo<ScrollWidgetColors>(() => {
+    const base = isDark ? DEFAULT_DARK : DEFAULT_LIGHT;
+    const override = isDark ? colors?.dark : colors?.light;
+    return override ? { ...base, ...override } : base;
+  }, [isDark, colors]);
+
+  const handleToggleTheme = () => {
+    if (isThemeControlled) {
+      onToggleTheme?.();
+    } else {
+      setInternalTheme((t) => (t === "dark" ? "light" : "dark"));
+    }
+  };
 
   // 1. Theme Contrast Shield: Auto-adjust luminance for readability on white/black component backgrounds
   const coverColors = useMemo(() => {
@@ -230,8 +312,10 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
     <aside
       aria-label="Floating Media Player Widget"
       className={`${
-        hideOnMobile ? "hidden md:block" : "block"
-      } fixed z-50 select-none transition-transform duration-150 ease-out`}
+        hideOnMobile ? "rsw-hidden md:rsw-block" : "rsw-block"
+      } rsw-fixed rsw-z-50 rsw-select-none rsw-transition-transform rsw-duration-150 rsw-ease-out ${
+        className ?? ""
+      }`}
       style={{
         top: `${topOffset}px`,
         right: `${rightOffset}px`,
@@ -242,22 +326,25 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
       <div
         ref={containerRef}
         onClick={() => !isExpanded && setIsExpanded(true)}
-        className={`group relative shadow-2xl overflow-hidden origin-top-right transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isDark
-            ? "bg-white text-black border border-black/10"
-            : "bg-black text-white border border-white/10"
-        } ${
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className={`rsw-group rsw-relative rsw-shadow-2xl rsw-overflow-hidden rsw-origin-top-right rsw-transition-all rsw-duration-500 rsw-ease-[cubic-bezier(0.16,1,0.3,1)] rsw-border ${
           isExpanded
-            ? "w-[250px] h-[320px] rounded-[24px] p-4 cursor-default"
-            : "w-[38px] h-[130px] rounded-[20px] p-1 cursor-pointer hover:border-black/20"
+            ? "rsw-w-[250px] rsw-h-[320px] rsw-rounded-[24px] rsw-p-4 rsw-cursor-default"
+            : "rsw-w-[38px] rsw-h-[130px] rsw-rounded-[20px] rsw-p-1 rsw-cursor-pointer"
         }`}
+        style={{
+          background: palette.containerBg,
+          color: palette.containerFg,
+          borderColor: isHovered ? palette.containerHoverBorder : palette.containerBorder,
+        }}
       >
         {/* COLLAPSED PILL VIEW */}
         <div
-          className={`w-full h-full flex flex-col items-center justify-between origin-top-right transition-all duration-300 ${
+          className={`rsw-w-full rsw-h-full rsw-flex rsw-flex-col rsw-items-center rsw-justify-between rsw-origin-top-right rsw-transition-all rsw-duration-300 ${
             isExpanded
-              ? "opacity-0 scale-90 pointer-events-none absolute inset-0 p-1"
-              : "opacity-100 scale-100"
+              ? "rsw-opacity-0 rsw-scale-90 rsw-pointer-events-none rsw-absolute rsw-inset-0 rsw-p-1"
+              : "rsw-opacity-100 rsw-scale-100"
           }`}
         >
           {/* Theme Toggle Button */}
@@ -267,22 +354,21 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onToggleTheme?.();
+              handleToggleTheme();
             }}
-            className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform active:scale-90 shrink-0 cursor-pointer z-10 shadow-sm ${
-              isDark ? "bg-black text-white" : "bg-white text-black"
-            }`}
+            className="rsw-w-7 rsw-h-7 rsw-rounded-full rsw-flex rsw-items-center rsw-justify-center rsw-transition-transform active:rsw-scale-90 rsw-shrink-0 rsw-cursor-pointer rsw-z-10 rsw-shadow-sm"
+            style={{ background: palette.toggleBg, color: palette.toggleFg }}
           >
             {isDark ? (
-              <Moon className="w-3.5 h-3.5 text-white stroke-[2.2]" />
+              <Moon className="rsw-w-3.5 rsw-h-3.5 rsw-stroke-[2.2]" style={{ color: palette.toggleFg }} />
             ) : (
-              <Sun className="w-3.5 h-3.5 text-black stroke-[2.2]" />
+              <Sun className="rsw-w-3.5 rsw-h-3.5 rsw-stroke-[2.2]" style={{ color: palette.toggleFg }} />
             )}
           </button>
 
           {/* Equalizer Bar Visualizer */}
-          <div className="w-full flex-1 flex flex-col items-center justify-start pt-1.5">
-            <div className="w-7 h-[18px] bg-transparent rounded-full flex items-center justify-center gap-[2.5px] px-1 transition-transform group-hover:scale-110">
+          <div className="rsw-w-full rsw-flex-1 rsw-flex rsw-flex-col rsw-items-center rsw-justify-start rsw-pt-1.5">
+            <div className="rsw-w-7 rsw-h-[18px] rsw-bg-transparent rsw-rounded-full rsw-flex rsw-items-center rsw-justify-center rsw-gap-[2.5px] rsw-px-1 rsw-transition-transform group-hover:rsw-scale-110">
               {[
                 { dur: "1.8s", delay: "0s" },
                 { dur: "2.4s", delay: "0.3s" },
@@ -291,7 +377,7 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
               ].map((bar, idx) => (
                 <span
                   key={idx}
-                  className="w-[2.5px] h-full rounded-full animate-visualizer-bar"
+                  className="rsw-w-[2.5px] rsw-h-full rsw-rounded-full rsw-animate-visualizer-bar"
                   style={
                     {
                       background: `linear-gradient(to top, ${coverColors[idx % coverColors.length]}, ${coverColors[(idx + 1) % coverColors.length]}, ${coverColors[(idx + 2) % coverColors.length]})`,
@@ -305,15 +391,15 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
           </div>
 
           {/* Bottom Live Clock */}
-          <div className="flex flex-col items-center justify-center text-center py-0.5 shrink-0 w-full overflow-hidden">
+          <div className="rsw-flex rsw-flex-col rsw-items-center rsw-justify-center rsw-text-center rsw-py-0.5 rsw-shrink-0 rsw-w-full rsw-overflow-hidden">
             <span
-              className="text-[8.5px] font-extrabold tracking-tighter leading-none transition-colors duration-300"
+              className="rsw-text-[8.5px] rsw-font-extrabold rsw-tracking-tighter rsw-leading-none rsw-transition-colors rsw-duration-300"
               style={{ color: coverColors[0] || "#3b82f6" }}
             >
               {timeString.time}
             </span>
             <span
-              className="text-[7px] font-bold uppercase tracking-widest leading-none mt-0.5 opacity-80 transition-colors duration-300"
+              className="rsw-text-[7px] rsw-font-bold rsw-uppercase rsw-tracking-widest rsw-leading-none rsw-mt-0.5 rsw-opacity-80 rsw-transition-colors rsw-duration-300"
               style={{ color: coverColors[1] || coverColors[0] || "#3b82f6" }}
             >
               {timeString.period}
@@ -323,46 +409,47 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
 
         {/* EXPANDED PLAYER VIEW */}
         <div
-          className={`w-full h-full flex flex-col justify-between origin-top-right transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`rsw-w-full rsw-h-full rsw-flex rsw-flex-col rsw-justify-between rsw-origin-top-right rsw-transition-all rsw-duration-400 rsw-ease-[cubic-bezier(0.16,1,0.3,1)] ${
             isExpanded
-              ? "opacity-100 scale-100 delay-100"
-              : "opacity-0 scale-95 pointer-events-none absolute inset-0 p-4"
+              ? "rsw-opacity-100 rsw-scale-100 rsw-delay-100"
+              : "rsw-opacity-0 rsw-scale-95 rsw-pointer-events-none rsw-absolute rsw-inset-0 rsw-p-4"
           }`}
         >
           {/* Full Cover Image */}
-          <div className="w-full aspect-square rounded-2xl relative shadow-md overflow-hidden bg-zinc-900">
+          <div
+            className="rsw-w-full rsw-aspect-square rsw-rounded-2xl rsw-relative rsw-shadow-md rsw-overflow-hidden"
+            style={{ background: palette.placeholderBg }}
+          >
             <img
               src={spotifyTrack.coverUrl}
               alt={spotifyTrack.title}
-              className="w-full h-full object-cover"
+              className="rsw-w-full rsw-h-full rsw-object-cover"
               onError={(e) => {
-                e.currentTarget.src =
-                  "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop";
+                if (e.currentTarget.src === FALLBACK_COVER_URL) return;
+                e.currentTarget.src = FALLBACK_COVER_URL;
               }}
             />
           </div>
 
           {/* Track Information & Waveform */}
-          <div className="flex items-end justify-between px-0.5 mt-0.5">
-            <div className="flex flex-col leading-tight overflow-hidden mr-2">
+          <div className="rsw-flex rsw-items-end rsw-justify-between rsw-px-0.5 rsw-mt-0.5">
+            <div className="rsw-flex rsw-flex-col rsw-leading-tight rsw-overflow-hidden rsw-mr-2">
               <h4
-                className={`text-sm font-bold tracking-tight truncate max-w-[130px] ${
-                  isDark ? "text-black" : "text-white"
-                }`}
+                className="rsw-text-sm rsw-font-bold rsw-tracking-tight rsw-truncate rsw-max-w-[130px]"
+                style={{ color: palette.containerFg }}
               >
                 {spotifyTrack.title}
               </h4>
               <p
-                className={`text-xs font-medium mt-0.5 truncate max-w-[130px] ${
-                  isDark ? "text-zinc-600" : "text-zinc-400"
-                }`}
+                className="rsw-text-xs rsw-font-medium rsw-mt-0.5 rsw-truncate rsw-max-w-[130px]"
+                style={{ color: palette.artistText }}
               >
                 {spotifyTrack.artist}
               </p>
             </div>
 
             {/* Soundwave Bar Equalizer */}
-            <div className="flex items-center gap-[2.5px] h-7 px-0.5 mb-0.5">
+            <div className="rsw-flex rsw-items-center rsw-gap-[2.5px] rsw-h-7 rsw-px-0.5 rsw-mb-0.5">
               {[
                 { dur: "1.8s", delay: "0.0s" },
                 { dur: "2.6s", delay: "0.2s" },
@@ -378,7 +465,7 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
               ].map((bar, i) => (
                 <span
                   key={i}
-                  className="w-[2.5px] rounded-full animate-visualizer-bar transition-all duration-300"
+                  className="rsw-w-[2.5px] rsw-rounded-full rsw-animate-visualizer-bar rsw-transition-all rsw-duration-300"
                   style={
                     {
                       background: `linear-gradient(to top, ${coverColors[i % coverColors.length]}, ${coverColors[(i + 1) % coverColors.length]}, ${coverColors[(i + 2) % coverColors.length]})`,
@@ -392,17 +479,14 @@ export const ScrollWidget: React.FC<ScrollWidgetProps> = ({
           </div>
 
           {/* Timeline Progress Bar (Read-only) */}
-          <div className="w-full flex flex-col px-0.5 mt-1 pb-1">
+          <div className="rsw-w-full rsw-flex rsw-flex-col rsw-px-0.5 rsw-mt-1 rsw-pb-1">
             <div
-              className={`w-full h-[3px] rounded-full relative overflow-hidden pointer-events-none select-none ${
-                isDark ? "bg-zinc-200" : "bg-zinc-800"
-              }`}
+              className="rsw-w-full rsw-h-[3px] rsw-rounded-full rsw-relative rsw-overflow-hidden rsw-pointer-events-none rsw-select-none"
+              style={{ background: palette.trackBg }}
             >
               <div
-                className={`h-full rounded-full transition-all duration-150 ${
-                  isDark ? "bg-black" : "bg-white"
-                }`}
-                style={{ width: `${audioProgress}%` }}
+                className="rsw-h-full rsw-rounded-full rsw-transition-all rsw-duration-150"
+                style={{ width: `${audioProgress}%`, background: palette.progressFill }}
               />
             </div>
           </div>
